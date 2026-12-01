@@ -9,7 +9,7 @@ use Filament\Forms\Components\TextInput;
 
 class EveningDetailsForm
 {
-    public static function components(bool $forSchedule = false): array
+    public static function components(bool $forSchedule = false, bool $includeDate = true): array
     {
         return [
             Select::make('project_id')
@@ -32,7 +32,7 @@ class EveningDetailsForm
                     'exists' => 'Выбранный тип вечера не найден.',
                 ]),
 
-            DateTimePicker::make('played_at')
+            ...($includeDate ? [DateTimePicker::make('played_at')
                 ->label('Дата и время проведения')
                 ->native(! $forSchedule)
                 ->locale('ru')
@@ -47,7 +47,7 @@ class EveningDetailsForm
                     'date' => 'Укажите корректные дату и время.',
                     'after_or_equal' => 'Дата не может быть раньше 01.01.2000.',
                     'before_or_equal' => 'Дата не может быть позже 31.12.2100.',
-                ]),
+                ])] : []),
 
             TextInput::make('price')
                 ->label('Стоимость')

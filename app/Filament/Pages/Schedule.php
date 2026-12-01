@@ -4,13 +4,16 @@ namespace App\Filament\Pages;
 
 use App\Filament\Resources\Evenings\EveningResource;
 use App\Filament\Resources\Evenings\Schemas\EveningDetailsForm;
+use App\Filament\Resources\Evenings\Schemas\MonthlyEveningSeriesForm;
 use App\Models\Evening;
+use App\Services\MonthlyEveningSeries;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -21,6 +24,7 @@ use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 use UnitEnum;
 
 class Schedule extends Page implements HasTable
@@ -62,6 +66,46 @@ class Schedule extends Page implements HasTable
                     ->columns(['default' => 1, 'sm' => 2]))
                 ->authorize(fn (): bool => EveningResource::canCreate())
                 ->successNotificationTitle('Вечер добавлен в расписание'),
+            Action::make('create_monthly_series')
+                ->label('Создать серию')
+                ->icon('heroicon-o-calendar-days')
+                ->color('gray')
+                ->modalHeading('Создать серию вечеров на месяц')
+                ->modalDescription('Выберите дни недели и общие параметры. Каждый вечер можно будет изменить отдельно.')
+                ->modalWidth('3xl')
+                ->modalSubmitActionLabel('Создать вечера')
+                ->modalCancelActionLabel('Отмена')
+                ->model(Evening::class)
+                ->schema(fn (Schema $schema): Schema => $schema
+                    ->components(MonthlyEveningSeriesForm::components())
+                    ->columns(['default' => 1, 'sm' => 2]))
+                ->authorize(fn (): bool => EveningResource::canCreate())
+                ->action(function (array $data, Schema $schema): void {
+                    try {
+                        $result = app(MonthlyEveningSeries::class)->create([
+                            ...$data, 'venues' => $schema->getRawState()['venues'] ?? [],
+                        ]);
+                    } catch (ValidationException $exception) {
+                        throw ValidationException::withMessages(collect($exception->errors())
+                            ->mapWithKeys(fn (array $messages, string $field): array => [
+                                $schema->getStatePath().'.'.$field => $messages,
+                            ])->all());
+                    }
+                    $notification = Notification::make()->title('Создано вечеров: '.$result['created']);
+
+                    if ($result['skipped']) {
+                        $notification->body('Уже существующих вечеров пропущено: '.$result['skipped']);
+                    }
+
+                    if ($result['created']) {
+                        $notification->success();
+                    } else {
+                        $notification->info();
+                    }
+
+                    $notification->send();
+                    $this->resetTable();
+                }),
         ];
     }
 
