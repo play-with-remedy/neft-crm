@@ -22,11 +22,18 @@ class EveningForm
 {
     private static ?int $freePaymentTypeId = null;
 
+    /** @var array<int, int> */
+    private static array $paymentDefaultAmounts = [];
+
     public static function configure(Schema $schema): Schema
     {
-        self::$freePaymentTypeId = PaymentType::query()
-            ->where('type', 'Бесплатно')
-            ->value('id');
+        $paymentTypes = PaymentType::query()
+            ->whereIn('type', ['Бесплатно', '2 по цене 1'])
+            ->pluck('id', 'type');
+        self::$freePaymentTypeId = $paymentTypes->get('Бесплатно');
+        self::$paymentDefaultAmounts = $paymentTypes
+            ->mapWithKeys(fn ($id, string $type): array => [(int) $id => $type === 'Бесплатно' ? 0 : 20])
+            ->all();
 
         return $schema
             ->components([
@@ -148,11 +155,11 @@ class EveningForm
                                     ->selectablePlaceholder(false)
                                     ->preload()
                                     ->afterStateUpdated(function ($state, Set $set): void {
-                                        if (self::isFreePaymentType($state)) {
-                                            $set('participants_batch_paid_amount', 0);
+                                        if (($amount = self::defaultPaymentAmount($state)) !== null) {
+                                            $set('participants_batch_paid_amount', $amount);
                                         }
                                     })
-                                    ->afterStateUpdatedJs(self::resetAmountForFreePaymentJs('participants_batch_paid_amount'))
+                                    ->afterStateUpdatedJs(self::defaultPaymentAmountJs('participants_batch_paid_amount'))
                                     ->dehydrated(false),
 
                                 TextInput::make('participants_batch_paid_amount')
@@ -291,11 +298,11 @@ class EveningForm
                                                     ->preload()
                                                     ->distinct()
                                                     ->afterStateUpdated(function ($state, Set $set): void {
-                                                        if (self::isFreePaymentType($state)) {
-                                                            $set('amount', 0);
+                                                        if (($amount = self::defaultPaymentAmount($state)) !== null) {
+                                                            $set('amount', $amount);
                                                         }
                                                     })
-                                                    ->afterStateUpdatedJs(self::resetAmountForFreePaymentJs('amount'))
+                                                    ->afterStateUpdatedJs(self::defaultPaymentAmountJs('amount'))
                                                     ->required(),
 
                                                 TextInput::make('amount')
@@ -329,9 +336,10 @@ class EveningForm
                                                     ->tooltip('Добавить способ оплаты')
                                                     ->action(function (Repeater $component): void {
                                                         $payments = $component->getRawState();
+                                                        $paymentTypeId = self::nextPaymentTypeId($payments);
                                                         $payments[Str::uuid()->toString()] = [
-                                                            'payment_type_id' => self::nextPaymentTypeId($payments),
-                                                            'amount' => 0,
+                                                            'payment_type_id' => $paymentTypeId,
+                                                            'amount' => self::defaultPaymentAmount($paymentTypeId) ?? 0,
                                                         ];
 
                                                         $component->rawState($payments);
@@ -393,13 +401,20 @@ class EveningForm
             && (int) $paymentTypeId === self::$freePaymentTypeId;
     }
 
-    private static function resetAmountForFreePaymentJs(string $amountField): string
+    private static function defaultPaymentAmount(mixed $paymentTypeId): ?int
     {
-        if (self::$freePaymentTypeId === null) {
-            return '';
+        return self::$paymentDefaultAmounts[(int) $paymentTypeId] ?? null;
+    }
+
+    private static function defaultPaymentAmountJs(string $amountField): string
+    {
+        $script = '';
+
+        foreach (self::$paymentDefaultAmounts as $paymentTypeId => $amount) {
+            $script .= "if (Number(\$state) === {$paymentTypeId}) { \$set('{$amountField}', {$amount}) } ";
         }
 
-        return "if (Number(\$state) === ".self::$freePaymentTypeId.") { \$set('{$amountField}', 0) }";
+        return trim($script);
     }
 
     /** @return array<string, string> */

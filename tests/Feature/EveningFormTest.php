@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Filament\Resources\Evenings\Pages\CreateEvening;
 use App\Filament\Resources\Evenings\Pages\EditEvening;
 use App\Models\Evening;
 use App\Models\ExpenseCategory;
@@ -63,6 +64,69 @@ class EveningFormTest extends TestCase
             ->assertSet('data.participants', fn (array $participants): bool => collect($participants)
                 ->every(fn (array $participant): bool => collect($participant['payments'])
                     ->every(fn (array $payment): bool => (float) $payment['amount'] === 0.0)));
+    }
+
+    public function test_two_for_one_batch_payment_defaults_to_twenty_and_allows_a_custom_amount(): void
+    {
+        PaymentType::create(['type' => 'Наличные']);
+        $free = PaymentType::create(['type' => 'Бесплатно']);
+        $promotion = PaymentType::create(['type' => '2 по цене 1']);
+
+        Livewire::test(CreateEvening::class)
+            ->fillForm(['participants_batch_payment_type_id' => $free->id])
+            ->assertFormFieldDisabled('participants_batch_paid_amount')
+            ->fillForm(['participants_batch_payment_type_id' => $promotion->id])
+            ->assertSet('data.participants_batch_paid_amount', 20)
+            ->assertFormFieldEnabled('participants_batch_paid_amount')
+            ->fillForm(['participants_batch_count' => 3, 'participants_batch_paid_amount' => 25.50])
+            ->callFormComponentAction('participants_batch_actions', 'add_participants_batch')
+            ->assertCount('data.participants', 3)
+            ->assertSet('data.participants', fn (array $participants): bool => collect($participants)
+                ->every(fn (array $participant): bool => collect($participant['payments'])
+                    ->every(fn (array $payment): bool => (int) $payment['payment_type_id'] === $promotion->id
+                        && (float) $payment['amount'] === 25.5)));
+    }
+
+    public function test_two_for_one_participant_payment_is_editable_and_keeps_its_saved_amount(): void
+    {
+        $cash = PaymentType::create(['type' => 'Наличные']);
+        $free = PaymentType::create(['type' => 'Бесплатно']);
+        $promotion = PaymentType::create(['type' => '2 по цене 1']);
+        $player = Player::create(['nickname' => 'Игрок по акции']);
+
+        $component = Livewire::test(CreateEvening::class)
+            ->fillForm([
+                'played_at' => '2026-09-08 19:00:00',
+                'participants' => [[
+                    'player_id' => $player->id,
+                    'payments' => [['payment_type_id' => $cash->id, 'amount' => 30]],
+                ]],
+            ]);
+        $participantKey = array_key_first($component->get('data.participants'));
+        $paymentKey = array_key_first($component->get("data.participants.{$participantKey}.payments"));
+        $paymentPath = "participants.{$participantKey}.payments.{$paymentKey}";
+
+        $component->fillForm(["{$paymentPath}.payment_type_id" => $free->id])
+            ->assertSet("data.{$paymentPath}.amount", 0)
+            ->assertFormFieldDisabled("{$paymentPath}.amount")
+            ->fillForm(["{$paymentPath}.payment_type_id" => $promotion->id])
+            ->assertSet("data.{$paymentPath}.amount", 20)
+            ->assertFormFieldEnabled("{$paymentPath}.amount")
+            ->fillForm(["{$paymentPath}.amount" => 27.50])
+            ->call('create')->assertHasNoFormErrors();
+
+        $evening = Evening::sole();
+        $payment = $evening->participants->sole()->payments->sole();
+        $this->assertSame($promotion->id, $payment->payment_type_id);
+        $this->assertSame('27.50', $payment->amount);
+
+        $edit = Livewire::test(EditEvening::class, ['record' => $evening->id]);
+        $participantKey = array_key_first($edit->get('data.participants'));
+        $paymentKey = array_key_first($edit->get("data.participants.{$participantKey}.payments"));
+        $paymentPath = "participants.{$participantKey}.payments.{$paymentKey}";
+
+        $edit->assertFormFieldEnabled("{$paymentPath}.amount");
+        $this->assertSame(27.5, (float) $edit->get("data.{$paymentPath}.amount"));
     }
 
     public function test_invalid_evening_date_is_rejected_without_losing_form_state(): void
