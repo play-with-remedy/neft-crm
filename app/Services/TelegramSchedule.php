@@ -9,6 +9,8 @@ class TelegramSchedule
 {
     public const BUTTON = '📅 Расписание';
 
+    public const CALENDAR_BUTTON = '🗓 Открыть календарь';
+
     private const MESSAGE_LIMIT = 4000;
 
     public function reply(array $message): array
@@ -21,8 +23,30 @@ class TelegramSchedule
             'messages' => $requested ? $this->messages() : [
                 'Привет! 👋 Здесь можно посмотреть ближайшие игры клуба. Нажми «'.self::BUTTON.'» или отправь /schedule.',
             ],
-            'reply_markup' => ['keyboard' => [[self::BUTTON]], 'resize_keyboard' => true],
+            'reply_markup' => $this->keyboard(),
         ];
+    }
+
+    public function miniAppUrl(): ?string
+    {
+        $url = config('services.telegram.mini_app_url') ?: route('club.schedule');
+
+        return is_string($url) && filter_var($url, FILTER_VALIDATE_URL) && parse_url($url, PHP_URL_SCHEME) === 'https'
+            ? $url
+            : null;
+    }
+
+    private function keyboard(): array
+    {
+        $rows = [];
+
+        if ($url = $this->miniAppUrl()) {
+            $rows[] = [['text' => self::CALENDAR_BUTTON, 'web_app' => ['url' => $url]]];
+        }
+
+        $rows[] = [self::BUTTON];
+
+        return ['keyboard' => $rows, 'resize_keyboard' => true];
     }
 
     private function messages(): array

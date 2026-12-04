@@ -42,5 +42,7 @@ class EveningTypeSeeder extends Seeder
                 $type
             );
         }
+
+        EveningType::firstOrCreate(['name' => 'Городская мафия']);
     }
 }

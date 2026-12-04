@@ -31,7 +31,7 @@ class TelegramWebhookTest extends TestCase
     {
         parent::setUp();
         $this->travelTo(Carbon::parse('2026-11-23 12:00:00', 'UTC'));
-        config()->set('services.telegram', ['bot_token' => 'test-token', 'webhook_secret' => 'test-secret']);
+        config()->set('services.telegram', ['bot_token' => 'test-token', 'webhook_secret' => 'test-secret', 'mini_app_url' => 'https://example.com/schedule']);
         Http::preventStrayRequests();
         Http::fake(['api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 1]])]);
         $this->seed(LocationSeeder::class);
@@ -67,7 +67,10 @@ class TelegramWebhookTest extends TestCase
         $this->assertStringNotContainsString('+375291234567', $text);
         $this->assertDatabaseCount('players', 1);
         Http::assertSent(fn (ClientRequest $request): bool => $request['chat_id'] === 12345
-            && $request['reply_markup'] === ['keyboard' => [[TelegramSchedule::BUTTON]], 'resize_keyboard' => true]);
+            && $request['reply_markup'] === ['keyboard' => [
+                [['text' => TelegramSchedule::CALENDAR_BUTTON, 'web_app' => ['url' => 'https://example.com/schedule']]],
+                [TelegramSchedule::BUTTON],
+            ], 'resize_keyboard' => true]);
     }
 
     public function test_start_button_and_russian_text_request_only_the_schedule(): void
@@ -142,7 +145,7 @@ class TelegramWebhookTest extends TestCase
         $this->assertStringNotContainsString('players', $queries);
         $this->assertDatabaseCount('players', 0);
         Http::assertNotSent(fn (ClientRequest $request): bool => ! str_contains($request['text'], 'ближайшие игры клуба')
-            || $request['reply_markup']['keyboard'] !== [[TelegramSchedule::BUTTON]]);
+            || $request['reply_markup']['keyboard'][1] !== [TelegramSchedule::BUTTON]);
     }
 
     public function test_multiple_games_load_public_relations_in_a_fixed_number_of_queries(): void
@@ -281,10 +284,25 @@ class TelegramWebhookTest extends TestCase
             && $request['secret_token'] === 'test-secret' && $request['allowed_updates'] === ['message']);
         Http::assertSent(fn (ClientRequest $request): bool => str_ends_with($request->url(), '/setMyCommands')
             && $request['commands'] === [['command' => 'schedule', 'description' => 'Расписание игр на ближайшие 7 дней']]);
+        Http::assertSent(fn (ClientRequest $request): bool => str_ends_with($request->url(), '/setChatMenuButton')
+            && $request['menu_button'] === ['type' => 'web_app', 'text' => 'Расписание', 'web_app' => ['url' => 'https://example.com/schedule']]);
         Http::assertSent(fn (ClientRequest $request): bool => str_ends_with($request->url(), '/setMyDescription')
             && str_contains($request['description'], 'Ближайшие игры клуба'));
         Http::assertSent(fn (ClientRequest $request): bool => str_ends_with($request->url(), '/setMyShortDescription')
             && str_contains($request['short_description'], 'Расписание игр клуба'));
+    }
+
+    public function test_http_mini_app_url_is_not_offered_to_telegram_and_setup_fails_before_api_requests(): void
+    {
+        config()->set('services.telegram.mini_app_url', 'http://example.com/schedule');
+        $this->send('/schedule')->assertOk();
+        Http::assertSent(fn (ClientRequest $request): bool => $request['reply_markup']['keyboard'] === [[TelegramSchedule::BUTTON]]);
+
+        Http::swap(new Factory);
+        Http::preventStrayRequests();
+        Http::fake();
+        $this->artisan('telegram:setup', ['--url' => 'https://example.com/telegram/webhook'])->assertFailed();
+        Http::assertNothingSent();
     }
 
     private function evening(string $date = '2026-11-23 19:30:00'): Evening

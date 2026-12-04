@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\TelegramBot;
+use App\Services\TelegramSchedule;
 use Illuminate\Console\Command;
 use RuntimeException;
 
@@ -12,7 +13,7 @@ class SetupTelegramBot extends Command
 
     protected $description = 'Подключает Telegram-бота расписания к CRM';
 
-    public function handle(TelegramBot $bot): int
+    public function handle(TelegramBot $bot, TelegramSchedule $schedule): int
     {
         $url = $this->option('url') ?: route('telegram.webhook');
         $secret = config('services.telegram.webhook_secret');
@@ -29,6 +30,14 @@ class SetupTelegramBot extends Command
             return self::FAILURE;
         }
 
+        $miniAppUrl = $schedule->miniAppUrl();
+
+        if ($miniAppUrl === null) {
+            $this->error('Настройте TELEGRAM_MINI_APP_URL: публичный HTTPS URL календаря, например https://mafmmt.by/schedule.');
+
+            return self::FAILURE;
+        }
+
         try {
             $identity = $bot->request('getMe');
             $bot->request('setWebhook', [
@@ -41,8 +50,15 @@ class SetupTelegramBot extends Command
                     ['command' => 'schedule', 'description' => 'Расписание игр на ближайшие 7 дней'],
                 ],
             ]);
+            $bot->request('setChatMenuButton', [
+                'menu_button' => [
+                    'type' => 'web_app',
+                    'text' => 'Расписание',
+                    'web_app' => ['url' => $miniAppUrl],
+                ],
+            ]);
             $bot->request('setMyDescription', [
-                'description' => 'Ближайшие игры клуба Neft: дата, время, локации, залы и стоимость. Нажми «Старт» или отправь /schedule, чтобы посмотреть расписание.',
+                'description' => 'Ближайшие игры клуба Neft: календарь на текущий и следующий месяцы, форматы, локации и стоимость. Открой «Расписание» в меню или отправь /schedule для списка на 7 дней.',
             ]);
             $bot->request('setMyShortDescription', [
                 'short_description' => 'Расписание игр клуба Neft. Отправь /schedule — увидимся за игровым столом! 🙂',
