@@ -24,7 +24,7 @@ class PlayerFunnel extends Page
 
     protected static ?string $navigationLabel = 'Воронка';
 
-    protected static UnitEnum|string|null $navigationGroup = 'Отчеты';
+    protected static UnitEnum|string|null $navigationGroup = 'Игроки';
 
     protected static ?int $navigationSort = 20;
 

@@ -37,7 +37,7 @@ class PlayerAnalytics extends Page implements HasTable
 
     protected static ?string $title = 'Аналитика игроков';
 
-    protected static UnitEnum|string|null $navigationGroup = 'Отчеты';
+    protected static UnitEnum|string|null $navigationGroup = 'Игроки';
 
     protected static ?int $navigationSort = 35;
 

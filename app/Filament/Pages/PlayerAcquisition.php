@@ -23,7 +23,7 @@ class PlayerAcquisition extends Page
 
     protected static ?string $title = 'Привлечение игроков';
 
-    protected static UnitEnum | string | null $navigationGroup = 'Отчеты';
+    protected static UnitEnum | string | null $navigationGroup = 'Игроки';
 
     protected static ?int $navigationSort = 25;
 

@@ -43,11 +43,13 @@ class TwoLevelSidebarTest extends TestCase
         $groups = (new TwoLevelSidebar)->render()->getData()['groups'];
         $byLabel = collect($groups)->keyBy('label');
 
-        $this->assertTrue($byLabel->has(['Клуб', 'Продажи', 'Отчеты', 'Служебные данные', 'Системная таблица']));
+        $this->assertTrue($byLabel->has(['Клуб', 'Продажи', 'Игроки', 'Отчеты', 'Служебные данные', 'Системная таблица']));
         $labels = fn (string $group): array => array_map(fn (NavigationItem $item): string => $item->getLabel(), $byLabel[$group]['items']);
         $this->assertSame([
-            'Анализ LTV', 'Аналитика игроков', 'Воронка', 'Зарплаты сотрудников', 'Кассовая книга',
-            'Месячные расходы', 'Привлечение игроков', 'Статистика мероприятий', 'Финансы по месяцам',
+            'Анализ LTV', 'Аналитика игроков', 'Воронка', 'Привлечение игроков',
+        ], $labels('Игроки'));
+        $this->assertSame([
+            'Зарплаты сотрудников', 'Кассовая книга', 'Месячные расходы', 'Статистика мероприятий', 'Финансы по месяцам',
         ], $labels('Отчеты'));
         $this->assertSame([
             'Админы', 'Источники', 'Локации', 'Проекты', 'Статьи расходов', 'Типы вечера', 'Типы оплаты', 'Финансовые категории',

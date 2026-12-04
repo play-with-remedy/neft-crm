@@ -22,7 +22,7 @@ class LtvAnalysis extends Page
 
     protected static ?string $title = 'Анализ LTV';
 
-    protected static UnitEnum | string | null $navigationGroup = 'Отчеты';
+    protected static UnitEnum | string | null $navigationGroup = 'Игроки';
 
     protected static ?int $navigationSort = 30;
 

@@ -12,6 +12,7 @@ class TwoLevelSidebar extends Sidebar
     private const GROUP_ICONS = [
         'Клуб' => 'heroicon-o-user-group',
         'Продажи' => 'heroicon-o-briefcase',
+        'Игроки' => 'heroicon-o-users',
         'Отчеты' => 'heroicon-o-chart-bar',
         'Синхронизация' => 'heroicon-o-arrows-right-left',
         'Системная таблица' => 'heroicon-o-circle-stack',
