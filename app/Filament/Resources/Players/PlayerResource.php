@@ -13,6 +13,7 @@ use App\Filament\Forms\Components\PhoneInput;
 use App\Enums\NavigationGroup;
 use App\Models\Player;
 use BackedEnum;
+use Filament\Actions\EditAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -168,6 +169,7 @@ class PlayerResource extends Resource
         [$activityPeriodFrom, $activityPeriodUntil] = Player::activityPeriod();
 
         return $table
+            ->recordUrl(fn (Player $record): string => static::getUrl('view', ['record' => $record]))
             ->modifyQueryUsing(fn (Builder $query): Builder => $query->withCount([
                 'participations as lifetime_visits_count',
                 'participations as recent_visits_count' => fn (Builder $query): Builder => $query->whereHas(
@@ -181,6 +183,7 @@ class PlayerResource extends Resource
             ->columns([
                 Tables\Columns\TextColumn::make('nickname')
                     ->label('Никнейм')
+                    ->url(fn (Player $record): string => static::getUrl('view', ['record' => $record]))
                     ->sortable()
                     ->searchable(),
 
@@ -327,7 +330,15 @@ class PlayerResource extends Resource
                             );
                     }),
             ])
-            ->defaultSort('id', 'desc');
+            ->defaultSort('id', 'desc')
+            ->recordActions([
+                EditAction::make()
+                    ->label('Редактировать')
+                    ->icon('heroicon-o-pencil-square')
+                    ->iconButton()
+                    ->size('sm')
+                    ->tooltip('Редактировать'),
+            ]);
     }
 
     public static function getRelations(): array

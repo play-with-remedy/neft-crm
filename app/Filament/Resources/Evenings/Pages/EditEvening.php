@@ -51,6 +51,11 @@ class EditEvening extends EditRecord
         ];
     }
 
+    protected function getRedirectUrl(): string
+    {
+        return EveningResource::getUrl('view', ['record' => $this->getRecord()]);
+    }
+
     public function getTitle(): string
     {
         $this->record->loadMissing(['project', 'eveningType']);

@@ -41,6 +41,11 @@ class EditPlayer extends EditRecord
         ];
     }
 
+    protected function getRedirectUrl(): string
+    {
+        return PlayerResource::getUrl('view', ['record' => $this->getRecord()]);
+    }
+
     public function getTitle(): string
     {
         return $this->record->nickname;

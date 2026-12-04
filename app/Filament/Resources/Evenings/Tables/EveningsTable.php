@@ -3,15 +3,16 @@
 namespace App\Filament\Resources\Evenings\Tables;
 
 use App\Filament\Resources\Evenings\Actions\EveningLockActions;
+use App\Filament\Resources\Evenings\EveningResource;
 use App\Models\Evening;
 use App\Services\EveningLockService;
 use App\Support\EveningCsvExporter;
 use App\Support\FilamentAccess;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
-use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Columns\ViewColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -22,9 +23,12 @@ class EveningsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['eveningType', 'staff.host']))
+            ->recordUrl(fn (Evening $record): string => EveningResource::getUrl('view', ['record' => $record]))
             ->columns([
                 TextColumn::make('played_at')
                     ->label('Дата и время')
+                    ->url(fn (Evening $record): string => EveningResource::getUrl('view', ['record' => $record]))
                     ->dateTime('d.m.Y H:i')
                     ->icon(fn (Evening $record): ?string => app(EveningLockService::class)->isLocked($record)
                         ? 'heroicon-s-lock-closed'
@@ -36,14 +40,19 @@ class EveningsTable
                     ->sortable(),
 
                 TextColumn::make('project.name')
-                    ->label('Проект')
-                    ->alignCenter()
-                    ->sortable(),
+                    ->label('Вечер')
+                    ->default('—')
+                    ->description(fn (Evening $record): string => $record->eveningType?->name ?? '—')
+                    ->tooltip(fn (Evening $record): string => collect([$record->project?->name, $record->eveningType?->name])->filter()->join(' · '))
+                    ->extraAttributes(['class' => 'crm-evening-summary'])
+                    ->alignCenter(),
 
-                TextColumn::make('eveningType.name')
-                    ->label('Тип вечера')
+                ViewColumn::make('team')
+                    ->label('Команда')
+                    ->view('filament.tables.columns.evening-team')
                     ->alignCenter()
-                    ->sortable(),
+                    ->disabledClick()
+                    ->width('170px'),
 
                 TextColumn::make('participants_sum_paid_amount')
                     ->label('Оплата')
@@ -112,17 +121,22 @@ class EveningsTable
                     ->preload(),
             ])
             ->defaultSort('played_at', 'desc')
+            ->recordActionsAlignment('center')
             ->recordActions([
-                ViewAction::make()->label('Детали'),
-                EditAction::make()->label('Изменить'),
-                Action::make('editPlaceholder')
-                    ->label('Изменить')
+                EditAction::make()
+                    ->label('Редактировать')
                     ->icon('heroicon-o-pencil-square')
-                    ->link()
+                    ->iconButton()
+                    ->size('sm')
+                    ->tooltip('Редактировать'),
+                Action::make('editPlaceholder')
+                    ->label('Редактирование недоступно')
+                    ->icon('heroicon-o-pencil-square')
+                    ->iconButton()
+                    ->size('sm')
+                    ->color('gray')
+                    ->tooltip(fn (Evening $record): ?string => app(EveningLockService::class)->description($record))
                     ->disabled()
-                    ->extraAttributes([
-                        'style' => 'visibility: hidden;',
-                    ])
                     ->visible(fn (Evening $record): bool => ! FilamentAccess::isSuperAdmin()
                         && app(EveningLockService::class)->isLocked($record)),
                 EveningLockActions::lock(iconOnly: true),
