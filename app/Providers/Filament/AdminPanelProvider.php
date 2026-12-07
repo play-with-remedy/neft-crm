@@ -45,6 +45,8 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.partials.select-styles'))
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.partials.two-level-sidebar-assets'))
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.partials.background-styles'))
+            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.partials.user-name-styles'))
+            ->renderHook(PanelsRenderHook::USER_MENU_PROFILE_AFTER, fn () => view('filament.partials.user-name-color-picker'))
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.partials.evening-payment-styles'))
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.partials.location-hall-styles'), scopes: ListLocations::class)
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.partials.evening-table-styles'), scopes: ListEvenings::class)

@@ -59,7 +59,7 @@
                                                 <span class="crm-task-card-description">{{ $task->description }}</span>
                                             @endif
                                         </button>
-                                        <div class="crm-task-card-assignee"><x-filament::icon icon="heroicon-o-user" /> <span>{{ $task->assignee?->name ?? 'Не назначен' }}</span></div>
+                                        <div class="crm-task-card-assignee"><x-filament::icon icon="heroicon-o-user" /> <x-user-name :user="$task->assignee" /></div>
                                         <div class="crm-task-card-footer">
                                             <span @class(['crm-task-due', 'crm-task-overdue' => $task->isOverdue()])>
                                                 @if ($task->due_date)
@@ -90,7 +90,7 @@
                         @forelse ($tasks as $task)
                             <tr wire:key="list-task-{{ $task->id }}" data-task-id="{{ $task->id }}">
                                 <td><button type="button" class="crm-task-list-title" wire:click="mountAction('viewTask', { task: {{ $task->id }} })">{{ $task->title }}</button></td>
-                                <td>{{ $task->assignee?->name ?? 'Не назначен' }}</td>
+                                <td><x-user-name :user="$task->assignee" /></td>
                                 <td><span class="crm-task-status" data-status="{{ $task->status->value }}">{{ $task->status->label() }}</span></td>
                                 <td><span @class(['crm-task-due', 'crm-task-overdue' => $task->isOverdue()])>{{ $task->due_date?->format('d.m.Y') ?? 'Без срока' }}{{ $task->isOverdue() ? ' · Просрочено' : '' }}</span></td>
                                 <td>

@@ -4,7 +4,7 @@
     @endif
     <dl>
         <div><dt>Статус</dt><dd>{{ $task->status->label() }}</dd></div>
-        <div><dt>Ответственный</dt><dd>{{ $task->assignee?->name ?? 'Не назначен' }}</dd></div>
+        <div><dt>Ответственный</dt><dd><x-user-name :user="$task->assignee" /></dd></div>
         <div><dt>Срок</dt><dd>{{ $task->due_date?->format('d.m.Y') ?? 'Без срока' }}</dd></div>
         <div><dt>Создал</dt><dd>{{ $task->author?->name ?? 'Пользователь удалён' }} · {{ $task->created_at->timezone(\App\Models\Task::TIMEZONE)->format('d.m.Y H:i') }}</dd></div>
         @if ($task->completed_at)

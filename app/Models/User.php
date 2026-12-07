@@ -13,10 +13,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'role'])]
+#[Fillable(['name', 'email', 'password', 'role', 'name_color'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
+    public const NAME_COLOR_PATTERN = '/\A#[0-9a-fA-F]{6}\z/';
+
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
@@ -37,6 +39,15 @@ class User extends Authenticatable implements FilamentUser
     public function isSuperAdmin(): bool
     {
         return $this->role === UserRole::SuperAdmin;
+    }
+
+    public function getNameColor(): ?string
+    {
+        $color = $this->name_color;
+
+        return is_string($color) && preg_match(self::NAME_COLOR_PATTERN, $color) === 1
+            ? strtolower($color)
+            : null;
     }
 
     public function canAccessPanel(Panel $panel): bool

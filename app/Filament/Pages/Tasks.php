@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
+use Livewire\Attributes\On;
 use UnitEnum;
 
 class Tasks extends Page
@@ -79,6 +80,13 @@ class Tasks extends Page
     {
         Gate::authorize('viewAny', Task::class);
         $this->showArchive = ! $this->showArchive;
+        unset($this->tasks);
+    }
+
+    #[On('user-name-color-updated')]
+    public function refreshNameColors(): void
+    {
+        Gate::authorize('viewAny', Task::class);
         unset($this->tasks);
     }
 
