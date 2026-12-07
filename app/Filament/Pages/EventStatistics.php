@@ -25,7 +25,7 @@ class EventStatistics extends Page
 
     protected static UnitEnum | string | null $navigationGroup = 'Отчеты';
 
-    protected static ?int $navigationSort = 17;
+    protected static ?int $navigationSort = 30;
 
     protected string $view = 'filament.pages.event-statistics';
 

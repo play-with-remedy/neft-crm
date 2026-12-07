@@ -19,13 +19,13 @@ class MonthlyFinances extends Page
 
     protected static ?string $slug = 'monthly-finances';
 
-    protected static ?string $navigationLabel = 'Финансы по месяцам';
+    protected static ?string $navigationLabel = 'Финансы за год';
 
-    protected static ?string $title = 'Финансы по месяцам';
+    protected static ?string $title = 'Финансы за год';
 
     protected static UnitEnum | string | null $navigationGroup = 'Отчеты';
 
-    protected static ?int $navigationSort = 15;
+    protected static ?int $navigationSort = 50;
 
     protected string $view = 'filament.pages.monthly-finances';
 

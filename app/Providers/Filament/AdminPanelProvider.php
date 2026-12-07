@@ -58,7 +58,7 @@ class AdminPanelProvider extends PanelProvider
             ->widgets([])
             ->bootUsing(function (Panel $panel): void {
                 collect([...$panel->getPages(), ...$panel->getResources()])
-                    ->filter(fn (string $class): bool => in_array($class::getNavigationGroup(), ['Служебные данные', 'Отчеты', 'Игроки'], true))
+                    ->filter(fn (string $class): bool => $class::getNavigationGroup() === 'Служебные данные')
                     ->groupBy(fn (string $class): string => $class::getNavigationGroup())
                     ->each(function (Collection $classes): void {
                         $classes->sortBy(fn (string $class): string => mb_strtolower($class::getNavigationLabel()))
@@ -83,8 +83,8 @@ class AdminPanelProvider extends PanelProvider
             ->navigationGroups([
                 'Клуб',
                 'Продажи',
-                'Игроки',
                 'Отчеты',
+                'Игроки',
                 'Синхронизация',
                 'Системная таблица',
                 'Служебные данные',

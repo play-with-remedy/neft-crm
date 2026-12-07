@@ -39,7 +39,7 @@ class PlayerAnalytics extends Page implements HasTable
 
     protected static UnitEnum|string|null $navigationGroup = 'Игроки';
 
-    protected static ?int $navigationSort = 35;
+    protected static ?int $navigationSort = 10;
 
     protected string $view = 'filament.pages.player-analytics';
 

@@ -34,7 +34,7 @@ class StaffSalaries extends Page implements HasTable
 
     protected static UnitEnum|string|null $navigationGroup = 'Отчеты';
 
-    protected static ?int $navigationSort = 40;
+    protected static ?int $navigationSort = 20;
 
     protected string $view = 'filament.pages.staff-salaries';
 

@@ -24,7 +24,7 @@ class LtvAnalysis extends Page
 
     protected static UnitEnum | string | null $navigationGroup = 'Игроки';
 
-    protected static ?int $navigationSort = 30;
+    protected static ?int $navigationSort = 20;
 
     protected string $view = 'filament.pages.ltv-analysis';
 

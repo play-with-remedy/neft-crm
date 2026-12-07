@@ -22,13 +22,13 @@ class PlayerFunnel extends Page
 
     protected static ?string $slug = 'funnel';
 
-    protected static ?string $navigationLabel = 'Воронка';
+    protected static ?string $navigationLabel = 'Воронка новички';
 
     protected static UnitEnum|string|null $navigationGroup = 'Игроки';
 
-    protected static ?int $navigationSort = 20;
+    protected static ?int $navigationSort = 30;
 
-    protected static ?string $title = 'Воронка';
+    protected static ?string $title = 'Воронка новички';
 
     protected string $view = 'filament.pages.player-funnel';
 

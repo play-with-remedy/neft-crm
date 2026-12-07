@@ -21,13 +21,13 @@ class FinancialStructure extends Page
 
     protected static ?string $slug = 'monthly-expenses';
 
-    protected static ?string $navigationLabel = 'Месячные расходы';
+    protected static ?string $navigationLabel = 'Расходы за месяц';
 
     protected static UnitEnum|string|null $navigationGroup = 'Отчеты';
 
-    protected static ?int $navigationSort = 10;
+    protected static ?int $navigationSort = 40;
 
-    protected static ?string $title = 'Месячные расходы';
+    protected static ?string $title = 'Расходы за месяц';
 
     protected string $view = 'filament.pages.financial-structure';
 

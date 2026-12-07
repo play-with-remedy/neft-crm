@@ -25,7 +25,7 @@ class PlayerAcquisition extends Page
 
     protected static UnitEnum | string | null $navigationGroup = 'Игроки';
 
-    protected static ?int $navigationSort = 25;
+    protected static ?int $navigationSort = 40;
 
     protected string $view = 'filament.pages.player-acquisition';
 

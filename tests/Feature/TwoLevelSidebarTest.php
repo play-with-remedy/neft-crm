@@ -36,7 +36,7 @@ class TwoLevelSidebarTest extends TestCase
         $this->assertSame('Главная', $groups[0]['items'][0]->getLabel());
     }
 
-    public function test_superadmin_keeps_all_navigation_and_alphabetical_report_and_directory_order(): void
+    public function test_superadmin_keeps_requested_report_and_player_order_and_alphabetical_directory_order(): void
     {
         $this->actingAs(User::factory()->create(['role' => UserRole::SuperAdmin]));
         $this->get('/admin')->assertOk();
@@ -46,10 +46,10 @@ class TwoLevelSidebarTest extends TestCase
         $this->assertTrue($byLabel->has(['Клуб', 'Продажи', 'Игроки', 'Отчеты', 'Служебные данные', 'Системная таблица']));
         $labels = fn (string $group): array => array_map(fn (NavigationItem $item): string => $item->getLabel(), $byLabel[$group]['items']);
         $this->assertSame([
-            'Анализ LTV', 'Аналитика игроков', 'Воронка', 'Привлечение игроков',
+            'Аналитика игроков', 'Анализ LTV', 'Воронка новички', 'Привлечение игроков',
         ], $labels('Игроки'));
         $this->assertSame([
-            'Зарплаты сотрудников', 'Кассовая книга', 'Месячные расходы', 'Статистика мероприятий', 'Финансы по месяцам',
+            'Кассовая книга', 'Зарплаты сотрудников', 'Статистика мероприятий', 'Расходы за месяц', 'Финансы за год',
         ], $labels('Отчеты'));
         $this->assertSame([
             'Админы', 'Источники', 'Локации', 'Проекты', 'Статьи расходов', 'Типы вечера', 'Типы оплаты', 'Финансовые категории',
