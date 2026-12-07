@@ -15,19 +15,26 @@
 @endphp
 
 <div class="fi-ta-text crm-evening-team">
-    @forelse ($preview as $member)
-        <div class="crm-evening-team-row">
-            <span class="crm-evening-team-role" title="{{ $roles[$member->role]['label'] ?? $member->role }}">{{ $roles[$member->role]['short'] ?? '—' }}:</span>
-            <span class="crm-evening-team-name" title="{{ $member->host?->nickname ?? 'Не указан' }}">{{ $member->host?->nickname ?? 'Не указан' }}</span>
+    @if ($preview->isNotEmpty())
+        <div @class(['crm-evening-team-content', 'crm-evening-team-content-has-more' => $remaining > 0])>
+            <div class="crm-evening-team-members">
+                @foreach ($preview as $member)
+                    <div class="crm-evening-team-row">
+                        <span class="crm-evening-team-role" title="{{ $roles[$member->role]['label'] ?? $member->role }}">{{ $roles[$member->role]['short'] ?? '—' }}:</span>
+                        <span class="crm-evening-team-name" title="{{ $member->host?->nickname ?? 'Не указан' }}">{{ $member->host?->nickname ?? 'Не указан' }}</span>
+                    </div>
+                @endforeach
+            </div>
 
-            @if ($loop->last && $remaining > 0)
+            @if ($remaining > 0)
                 <x-filament::dropdown placement="bottom-end" width="xs" max-height="20rem" teleport shift>
                     <x-slot name="trigger">
                         <button
                             type="button"
                             class="crm-evening-team-more"
-                            aria-label="Показать всю команду вечера"
-                        >+{{ $remaining }}</button>
+                            aria-label="Показать всю команду вечера ({{ $members->count() }})"
+                            title="Вся команда ({{ $members->count() }})"
+                        ><span aria-hidden="true">⋯</span></button>
                     </x-slot>
 
                     <div class="crm-evening-team-panel">
@@ -44,7 +51,7 @@
                 </x-filament::dropdown>
             @endif
         </div>
-    @empty
+    @else
         <span>—</span>
-    @endforelse
+    @endif
 </div>

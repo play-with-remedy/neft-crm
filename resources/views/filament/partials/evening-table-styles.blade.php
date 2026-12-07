@@ -25,6 +25,19 @@
         text-align: center;
     }
 
+    .crm-evening-team-content {
+        position: relative;
+    }
+
+    .crm-evening-team-content-has-more {
+        padding-inline: 24px;
+    }
+
+    .crm-evening-team-members {
+        width: 100%;
+        min-width: 0;
+    }
+
     .crm-evening-team-row {
         display: flex;
         align-items: center;
@@ -33,9 +46,17 @@
         height: 20px;
     }
 
-    .crm-evening-team-role,
-    .crm-evening-team .fi-dropdown {
+    .crm-evening-team-role {
         flex: none;
+    }
+
+    .crm-evening-team-content > .fi-dropdown {
+        position: absolute;
+        inset-inline-end: -10px;
+        top: 0;
+        bottom: 0;
+        display: flex;
+        align-items: center;
     }
 
     .crm-evening-team-name {
@@ -47,11 +68,17 @@
     }
 
     .crm-evening-team-more {
-        padding-inline: 3px;
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        padding: 0;
+        border: 0;
+        background: transparent;
         color: inherit;
         font: inherit;
-        text-decoration: underline;
-        text-underline-offset: 3px;
+        font-size: 20px;
+        line-height: 1;
         cursor: pointer;
     }
 
