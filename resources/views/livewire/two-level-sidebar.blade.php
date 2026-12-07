@@ -3,6 +3,7 @@
         id="fi-main-sidebar"
         class="fi-sidebar fi-main-sidebar crm-sidebar"
         x-data="crmTwoLevelSidebar(@js(array_column($groups, 'key')), @js($initialGroup), @js($activeGroup), @js($storageKey))"
+        x-init="if (!Array.isArray($store.sidebar.collapsedGroups)) $store.sidebar.collapsedGroups = []"
         x-cloak="-lg"
         x-bind:class="{ 'fi-sidebar-open': $store.sidebar.isOpen, 'crm-sidebar-collapsed': selected === null }"
         x-on:keydown.escape.stop="$store.sidebar.close()"

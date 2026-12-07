@@ -4,7 +4,9 @@ namespace App\Providers;
 
 use App\Models\Evening;
 use App\Models\EveningParticipant;
+use App\Models\Task;
 use App\Policies\EveningPolicy;
+use App\Policies\TaskPolicy;
 use App\Services\EveningLockService;
 use App\Services\SeasonalCaseService;
 use Illuminate\Support\Facades\Gate;
@@ -27,6 +29,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Evening::class, EveningPolicy::class);
+        Gate::policy(Task::class, TaskPolicy::class);
 
         EveningParticipant::saved(function (EveningParticipant $participation): void {
             if ($participation->getRawOriginal('id') === null || $participation->wasChanged(['player_id', 'evening_id', 'paid_amount'])) {

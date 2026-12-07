@@ -7,6 +7,7 @@ use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
 use App\Filament\Pages\Dashboard;
+use App\Filament\Pages\Tasks;
 use App\Livewire\TwoLevelSidebar;
 use App\Filament\Resources\Locations\Pages\ListLocations;
 use App\Filament\Resources\Evenings\Pages\ListEvenings;
@@ -47,6 +48,7 @@ class AdminPanelProvider extends PanelProvider
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.partials.evening-payment-styles'))
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.partials.location-hall-styles'), scopes: ListLocations::class)
             ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.partials.evening-table-styles'), scopes: ListEvenings::class)
+            ->renderHook(PanelsRenderHook::STYLES_AFTER, fn () => view('filament.partials.task-board-assets'), scopes: Tasks::class)
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
             ->pages([
