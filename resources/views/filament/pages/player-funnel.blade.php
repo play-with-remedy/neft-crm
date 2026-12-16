@@ -328,6 +328,9 @@
             --funnel-color: #fef08a;
         }
 
+        .funnel-level--insider { --funnel-color: #fbcfe8; }
+        .funnel-level--legend { --funnel-color: #e9d5ff; }
+
         .dark .funnel-level--new {
             --funnel-color: #4b5563;
         }
@@ -355,6 +358,9 @@
         .dark .funnel-level--regular {
             --funnel-color: #a16207;
         }
+
+        .dark .funnel-level--insider { --funnel-color: #9d174d; }
+        .dark .funnel-level--legend { --funnel-color: #6b21a8; }
 
         .funnel-level__label {
             font-size: 12px;
@@ -426,7 +432,7 @@
 
         .source-quality-table {
             width: 100%;
-            min-width: 900px;
+            min-width: 1100px;
             border-collapse: collapse;
         }
 
@@ -492,6 +498,8 @@
         .transition-timing__heading--contender { background: #fed7aa; }
         .transition-timing__heading--active { background: #bbf7d0; }
         .transition-timing__heading--regular { background: #fef08a; }
+        .transition-timing__heading--insider { background: #fbcfe8; }
+        .transition-timing__heading--legend { background: #e9d5ff; }
 
         .dark .transition-timing__icon {
             color: #d4d4d8;
@@ -509,6 +517,8 @@
         .dark .transition-timing__heading--contender { background: #c2410c; }
         .dark .transition-timing__heading--active { background: #15803d; }
         .dark .transition-timing__heading--regular { background: #a16207; }
+        .dark .transition-timing__heading--insider { background: #9d174d; }
+        .dark .transition-timing__heading--legend { background: #6b21a8; }
 
         .stage-heading__content {
             display: flex;
@@ -886,54 +896,7 @@
                             aria-label="{{ $stage['label'] }}: {{ $stage['count'] }} игроков, {{ $stage['percentage'] }} процентов"
                         >
                             <div class="funnel-level__content">
-                                <svg
-                                    class="funnel-level__icon"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    stroke-width="1.8"
-                                    stroke-linecap="round"
-                                    stroke-linejoin="round"
-                                    aria-hidden="true"
-                                >
-                                    @switch($stage['key'])
-                                        @case('returned')
-                                            <path d="M20 11a8 8 0 1 0-2.35 5.65" />
-                                            <path d="M20 5v6h-6" />
-                                            @break
-
-                                        @case('interested')
-                                            <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
-                                            <circle cx="12" cy="12" r="2.75" />
-                                            @break
-
-                                        @case('engaged')
-                                            <path d="M12 21V10" />
-                                            <path d="M12 14c-4.5 0-7-2.3-7-6 4.5 0 7 2.3 7 6Z" />
-                                            <path d="M12 10c0-4 2.3-6 6.5-6 0 4-2.3 6-6.5 6Z" />
-                                            @break
-
-                                        @case('contender')
-                                            <circle cx="10.5" cy="13.5" r="7" />
-                                            <circle cx="10.5" cy="13.5" r="3" />
-                                            <path d="m12.5 11.5 7-7" />
-                                            <path d="M16.5 4.5h3v3" />
-                                            @break
-
-                                        @case('active')
-                                            <path d="m13.5 2-9 12h7l-1 8 9-12h-7l1-8Z" />
-                                            @break
-
-                                        @case('regular')
-                                            <path d="m3.5 7 4.4 3.4L12 4l4.1 6.4L20.5 7l-1.8 10H5.3L3.5 7Z" />
-                                            <path d="M5.3 17h13.4v2.5H5.3z" />
-                                            @break
-
-                                        @default
-                                            <circle cx="12" cy="8" r="3.25" />
-                                            <path d="M5.5 20c.45-4.1 2.6-6.15 6.5-6.15S18.05 15.9 18.5 20" />
-                                    @endswitch
-                                </svg>
+                                @include('filament.pages.partials.funnel-stage-icon', ['stageKey' => $stage['key'], 'class' => 'funnel-level__icon'])
 
                                 <div>
                                     <div class="funnel-level__label">{{ $stage['label'] }}</div>
@@ -1015,61 +978,9 @@
                             @foreach ($transitionTimingStats as $transition)
                                 <th
                                     scope="col"
-                                    @class([
-                                        'transition-timing__heading',
-                                        'transition-timing__heading--returned' => $transition['key'] === 'new_returned',
-                                        'transition-timing__heading--interested' => $transition['key'] === 'returned_interested',
-                                        'transition-timing__heading--engaged' => $transition['key'] === 'interested_engaged',
-                                        'transition-timing__heading--contender' => $transition['key'] === 'engaged_contender',
-                                        'transition-timing__heading--active' => $transition['key'] === 'contender_active',
-                                        'transition-timing__heading--regular' => $transition['key'] === 'active_regular',
-                                    ])
+                                    class="transition-timing__heading transition-timing__heading--{{ $transition['target'] }}"
                                 >
-                                    @switch($transition['key'])
-                                        @case('new_returned')
-                                            <svg class="transition-timing__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M20 11a8 8 0 1 0-2.35 5.65" />
-                                                <path d="M20 5v6h-6" />
-                                            </svg>
-                                            @break
-
-                                        @case('returned_interested')
-                                            <svg class="transition-timing__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
-                                                <circle cx="12" cy="12" r="2.75" />
-                                            </svg>
-                                            @break
-
-                                        @case('interested_engaged')
-                                            <svg class="transition-timing__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M12 21V10" />
-                                                <path d="M12 14c-4.5 0-7-2.3-7-6 4.5 0 7 2.3 7 6Z" />
-                                                <path d="M12 10c0-4 2.3-6 6.5-6 0 4-2.3 6-6.5 6Z" />
-                                            </svg>
-                                            @break
-
-                                        @case('engaged_contender')
-                                            <svg class="transition-timing__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <circle cx="10.5" cy="13.5" r="7" />
-                                                <circle cx="10.5" cy="13.5" r="3" />
-                                                <path d="m12.5 11.5 7-7" />
-                                                <path d="M16.5 4.5h3v3" />
-                                            </svg>
-                                            @break
-
-                                        @case('contender_active')
-                                            <svg class="transition-timing__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="m13.5 2-9 12h7l-1 8 9-12h-7l1-8Z" />
-                                            </svg>
-                                            @break
-
-                                        @case('active_regular')
-                                            <svg class="transition-timing__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="m3.5 7 4.4 3.4L12 4l4.1 6.4L20.5 7l-1.8 10H5.3L3.5 7Z" />
-                                                <path d="M5.3 17h13.4v2.5H5.3z" />
-                                            </svg>
-                                            @break
-                                    @endswitch
+                                    @include('filament.pages.partials.funnel-stage-icon', ['stageKey' => $transition['target'], 'class' => 'transition-timing__icon'])
 
                                     <div>{{ $transition['label'] }}</div>
                                 </th>
@@ -1115,16 +1026,7 @@
                             @foreach ($sourceStats['stages'] as $stage)
                                 <th
                                     scope="col"
-                                    @class([
-                                        'transition-timing__heading',
-                                        'transition-timing__heading--new' => $stage['key'] === 'new',
-                                        'transition-timing__heading--returned' => $stage['key'] === 'returned',
-                                        'transition-timing__heading--interested' => $stage['key'] === 'interested',
-                                        'transition-timing__heading--engaged' => $stage['key'] === 'engaged',
-                                        'transition-timing__heading--contender' => $stage['key'] === 'contender',
-                                        'transition-timing__heading--active' => $stage['key'] === 'active',
-                                        'transition-timing__heading--regular' => $stage['key'] === 'regular',
-                                    ])
+                                    class="transition-timing__heading transition-timing__heading--{{ $stage['key'] }}"
                                 >
                                     <div class="stage-heading__content">
                                         @include('filament.pages.partials.funnel-stage-icon', [
@@ -1212,7 +1114,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8">Источники пока не добавлены.</td>
+                                <td colspan="{{ count($sourceStats['stages']) + 1 }}">Источники пока не добавлены.</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -1267,69 +1169,10 @@
                             @foreach ($playerDynamics['stages'] as $stage)
                                 <th
                                     scope="col"
-                                    @class([
-                                        'transition-timing__heading',
-                                        'transition-timing__heading--new' => $stage['key'] === 'new',
-                                        'transition-timing__heading--returned' => $stage['key'] === 'returned',
-                                        'transition-timing__heading--interested' => $stage['key'] === 'interested',
-                                        'transition-timing__heading--engaged' => $stage['key'] === 'engaged',
-                                        'transition-timing__heading--contender' => $stage['key'] === 'contender',
-                                        'transition-timing__heading--active' => $stage['key'] === 'active',
-                                        'transition-timing__heading--regular' => $stage['key'] === 'regular',
-                                    ])
+                                    class="transition-timing__heading transition-timing__heading--{{ $stage['key'] }}"
                                 >
                                     <div class="stage-heading__content">
-                                    @switch($stage['key'])
-                                        @case('returned')
-                                            <svg class="transition-timing__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M20 11a8 8 0 1 0-2.35 5.65" />
-                                                <path d="M20 5v6h-6" />
-                                            </svg>
-                                            @break
-
-                                        @case('interested')
-                                            <svg class="transition-timing__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
-                                                <circle cx="12" cy="12" r="2.75" />
-                                            </svg>
-                                            @break
-
-                                        @case('engaged')
-                                            <svg class="transition-timing__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M12 21V10" />
-                                                <path d="M12 14c-4.5 0-7-2.3-7-6 4.5 0 7 2.3 7 6Z" />
-                                                <path d="M12 10c0-4 2.3-6 6.5-6 0 4-2.3 6-6.5 6Z" />
-                                            </svg>
-                                            @break
-
-                                        @case('contender')
-                                            <svg class="transition-timing__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <circle cx="10.5" cy="13.5" r="7" />
-                                                <circle cx="10.5" cy="13.5" r="3" />
-                                                <path d="m12.5 11.5 7-7" />
-                                                <path d="M16.5 4.5h3v3" />
-                                            </svg>
-                                            @break
-
-                                        @case('active')
-                                            <svg class="transition-timing__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="m13.5 2-9 12h7l-1 8 9-12h-7l1-8Z" />
-                                            </svg>
-                                            @break
-
-                                        @case('regular')
-                                            <svg class="transition-timing__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="m3.5 7 4.4 3.4L12 4l4.1 6.4L20.5 7l-1.8 10H5.3L3.5 7Z" />
-                                                <path d="M5.3 17h13.4v2.5H5.3z" />
-                                            </svg>
-                                            @break
-
-                                        @default
-                                            <svg class="transition-timing__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-                                                <circle cx="12" cy="8" r="3.25" />
-                                                <path d="M5.5 20c.45-4.1 2.6-6.15 6.5-6.15S18.05 15.9 18.5 20" />
-                                            </svg>
-                                    @endswitch
+                                        @include('filament.pages.partials.funnel-stage-icon', ['stageKey' => $stage['key'], 'class' => 'stage-heading__icon'])
 
                                         <span>{{ $stage['label'] }}</span>
                                     </div>
@@ -1367,7 +1210,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8">Пока нет игроков с датой первого визита.</td>
+                                <td colspan="{{ count($playerDynamics['stages']) + 1 }}">Пока нет игроков с датой первого визита.</td>
                             </tr>
                         @endforelse
                     </tbody>

@@ -49,6 +49,11 @@ class PlayerActivityStatusTest extends TestCase
         $this->assertSame('contender', Player::funnelStatusKey(5));
         $this->assertSame('active', Player::funnelStatusKey(10));
         $this->assertSame('regular', Player::funnelStatusKey(21));
+        $this->assertSame('regular', Player::funnelStatusKey(40));
+        $this->assertSame('insider', Player::funnelStatusKey(41));
+        $this->assertSame('insider', Player::funnelStatusKey(50));
+        $this->assertSame('legend', Player::funnelStatusKey(51));
+        $this->assertSame('legend', Player::funnelStatusKey(100));
         $this->assertSame('Постоянный', Player::funnelStatusLabel('regular'));
     }
 }

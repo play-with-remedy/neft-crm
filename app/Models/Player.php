@@ -58,32 +58,32 @@ class Player extends Model
         return $recentVisitsCount >= self::CLUB_PLAYER_VISITS_THRESHOLD ? 'Клубный игрок' : 'Гость клуба';
     }
 
+    public const FUNNEL_STAGES = [
+        'new' => ['label' => 'Новый', 'minimum' => 1, 'maximum' => 1],
+        'returned' => ['label' => 'Вернулся', 'minimum' => 2, 'maximum' => 2],
+        'interested' => ['label' => 'Заинтересован', 'minimum' => 3, 'maximum' => 3],
+        'engaged' => ['label' => 'Вовлечён', 'minimum' => 4, 'maximum' => 4],
+        'contender' => ['label' => 'Претендент', 'minimum' => 5, 'maximum' => 9],
+        'active' => ['label' => 'Активный', 'minimum' => 10, 'maximum' => 20],
+        'regular' => ['label' => 'Постоянный', 'minimum' => 21, 'maximum' => 40],
+        'insider' => ['label' => 'Свой', 'minimum' => 41, 'maximum' => 50],
+        'legend' => ['label' => 'Легенда', 'minimum' => 51, 'maximum' => null],
+    ];
+
     public static function funnelStatusKey(int $visitsCount): string
     {
-        return match (true) {
-            $visitsCount >= 21 => 'regular',
-            $visitsCount >= 10 => 'active',
-            $visitsCount >= 5 => 'contender',
-            $visitsCount === 4 => 'engaged',
-            $visitsCount === 3 => 'interested',
-            $visitsCount === 2 => 'returned',
-            $visitsCount === 1 => 'new',
-            default => 'none',
-        };
+        foreach (self::FUNNEL_STAGES as $key => $stage) {
+            if ($visitsCount >= $stage['minimum'] && ($stage['maximum'] === null || $visitsCount <= $stage['maximum'])) {
+                return $key;
+            }
+        }
+
+        return 'none';
     }
 
     public static function funnelStatusLabel(string $status): string
     {
-        return match ($status) {
-            'new' => 'Новый',
-            'returned' => 'Вернулся',
-            'interested' => 'Заинтересован',
-            'engaged' => 'Вовлечён',
-            'contender' => 'Претендент',
-            'active' => 'Активный',
-            'regular' => 'Постоянный',
-            default => '—',
-        };
+        return self::FUNNEL_STAGES[$status]['label'] ?? '—';
     }
 
     /** @return array{0: Carbon, 1: Carbon} */

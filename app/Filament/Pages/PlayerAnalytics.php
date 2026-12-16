@@ -242,16 +242,10 @@ class PlayerAnalytics extends Page implements HasTable
                 SelectFilter::make('funnel_status')
                     ->label('Статус')
                     ->placeholder('Все статусы')
-                    ->options([
-                        'none' => 'Без статуса',
-                        'new' => 'Новый',
-                        'returned' => 'Вернулся',
-                        'interested' => 'Заинтересован',
-                        'engaged' => 'Вовлечён',
-                        'contender' => 'Претендент',
-                        'active' => 'Активный',
-                        'regular' => 'Постоянный',
-                    ])
+                    ->options(['none' => 'Без статуса'] + array_map(
+                        fn (array $stage): string => $stage['label'],
+                        Player::FUNNEL_STAGES,
+                    ))
                     ->query(fn (Builder $query, array $data): Builder => $this->filterByFunnelStatus(
                         $query,
                         $data['value'] ?? null,
@@ -347,21 +341,22 @@ class PlayerAnalytics extends Page implements HasTable
 
     private function filterByFunnelStatus(Builder $query, ?string $status): Builder
     {
-        return match ($status) {
-            'none' => $query->whereDoesntHave('participations'),
-            'new' => $query->has('participations', '=', 1),
-            'returned' => $query->has('participations', '=', 2),
-            'interested' => $query->has('participations', '=', 3),
-            'engaged' => $query->has('participations', '=', 4),
-            'contender' => $query
-                ->has('participations', '>=', 5)
-                ->has('participations', '<=', 9),
-            'active' => $query
-                ->has('participations', '>=', 10)
-                ->has('participations', '<=', 20),
-            'regular' => $query->has('participations', '>=', 21),
-            default => $query,
-        };
+        if ($status === 'none') {
+            return $query->whereDoesntHave('participations');
+        }
+
+        $stage = Player::FUNNEL_STAGES[$status] ?? null;
+        if ($stage === null) {
+            return $query;
+        }
+
+        if ($stage['minimum'] === $stage['maximum']) {
+            return $query->has('participations', '=', $stage['minimum']);
+        }
+
+        $query->has('participations', '>=', $stage['minimum']);
+
+        return $stage['maximum'] === null ? $query : $query->has('participations', '<=', $stage['maximum']);
     }
 
     private function filterByActivityStatus(Builder $query, ?string $status): Builder

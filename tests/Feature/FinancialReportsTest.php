@@ -474,6 +474,35 @@ class FinancialReportsTest extends TestCase
         $this->assertSame(1, $dynamics['2026-02']['counts']['returned']);
     }
 
+    public function test_late_funnel_stages_are_cumulative_but_status_filters_are_exclusive(): void
+    {
+        $payment = PaymentType::create(['type' => 'Cash']);
+        $players = [];
+        foreach (['regular' => 40, 'insider' => 50, 'legend' => 51] as $status => $visits) {
+            $players[$status] = Player::create(['nickname' => $status, 'first_visit_at' => '2025-01-01']);
+            for ($day = 0; $day < $visits; $day++) {
+                $evening = Evening::firstOrCreate(['played_at' => Carbon::parse('2025-01-01 19:00')->addDays($day)]);
+                $evening->participants()->create(['player_id' => $players[$status]->id, 'payment_type_id' => $payment->id]);
+            }
+        }
+
+        $analytics = Livewire::test(PlayerAnalytics::class);
+        foreach ($players as $status => $player) {
+            $analytics->filterTable('funnel_status', $status)
+                ->assertCountTableRecords(1)
+                ->assertCanSeeTableRecords([$player]);
+        }
+
+        $funnel = Livewire::withQueryParams(['months' => ['2025-01']])->test(PlayerFunnel::class)
+            ->assertSee('Свой')->assertSee('Легенда');
+        $stats = $funnel->instance()->getFunnelStats();
+        $counts = array_column($stats['stages'], 'count', 'key');
+        $this->assertSame([3, 2, 1], [$counts['regular'], $counts['insider'], $counts['legend']]);
+        $timings = array_column($funnel->instance()->getTransitionTimingStats(), 'average_days', 'key');
+        $this->assertSame(20.0, $timings['regular_insider']);
+        $this->assertSame(10.0, $timings['insider_legend']);
+    }
+
     public function test_player_analytics_computed_columns_can_be_sorted(): void
     {
         Player::create([

@@ -132,14 +132,7 @@ class PlayerFunnel extends Page
                 ];
             });
 
-        $lossLabels = [
-            'После 1-го визита',
-            'После 2-го визита',
-            'После 3-го визита',
-            'После 4-го визита',
-            'После 5–9 визитов',
-            'После 10–20 визитов',
-        ];
+        $lossLabels = $stages->pluck('lossLabel')->filter()->all();
 
         $losses = $stages
             ->take(count($lossLabels))
@@ -168,20 +161,10 @@ class PlayerFunnel extends Page
 
     public function openLossPlayers(string $stageKey): void
     {
-        $ranges = [
-            'new' => ['minimum' => 1, 'maximum' => 1, 'label' => 'После 1-го визита'],
-            'returned' => ['minimum' => 2, 'maximum' => 2, 'label' => 'После 2-го визита'],
-            'interested' => ['minimum' => 3, 'maximum' => 3, 'label' => 'После 3-го визита'],
-            'engaged' => ['minimum' => 4, 'maximum' => 4, 'label' => 'После 4-го визита'],
-            'contender' => ['minimum' => 5, 'maximum' => 9, 'label' => 'После 5–9 визитов'],
-            'active' => ['minimum' => 10, 'maximum' => 20, 'label' => 'После 10–20 визитов'],
-        ];
-
-        if (! array_key_exists($stageKey, $ranges)) {
+        $range = collect($this->stageDefinitions())->firstWhere('key', $stageKey);
+        if ($range === null || $range['maximum'] === null) {
             return;
         }
-
-        $range = $ranges[$stageKey];
 
         $this->lossPlayers = $this->getPeriodPlayers()
             ->sortBy('nickname')
@@ -199,7 +182,7 @@ class PlayerFunnel extends Page
             ->values()
             ->all();
 
-        $this->lossPlayersHeading = $range['label'];
+        $this->lossPlayersHeading = $range['lossLabel'];
         $this->dispatch('open-modal', id: 'loss-players-modal');
     }
 
@@ -251,6 +234,7 @@ class PlayerFunnel extends Page
     /**
      * @return array<int, array{
      *     key: string,
+     *     target: string,
      *     label: string,
      *     average_days: float|null,
      *     median_days: float|null
@@ -258,7 +242,8 @@ class PlayerFunnel extends Page
      */
     public function getTransitionTimingStats(): array
     {
-        $milestones = [1, 2, 3, 4, 5, 10, 21];
+        $stages = $this->stageDefinitions();
+        $milestones = array_column($stages, 'minimum');
 
         $rankedVisits = EveningParticipant::query()->occurred()
             ->join('evenings', 'evenings.id', '=', 'evening_participants.evening_id')
@@ -284,14 +269,14 @@ class PlayerFunnel extends Page
             ->groupBy('player_id')
             ->get();
 
-        return collect([
-            ['key' => 'new_returned', 'label' => 'Новый → Вернулся', 'from' => 1, 'to' => 2],
-            ['key' => 'returned_interested', 'label' => 'Вернулся → Заинтересован', 'from' => 2, 'to' => 3],
-            ['key' => 'interested_engaged', 'label' => 'Заинтересован → Вовлечён', 'from' => 3, 'to' => 4],
-            ['key' => 'engaged_contender', 'label' => 'Вовлечён → Претендент', 'from' => 4, 'to' => 5],
-            ['key' => 'contender_active', 'label' => 'Претендент → Активный', 'from' => 5, 'to' => 10],
-            ['key' => 'active_regular', 'label' => 'Активный → Постоянный', 'from' => 10, 'to' => 21],
-        ])->map(function (array $transition) use ($players): array {
+        return collect($stages)->skip(1)->map(function (array $stage, int $index) use ($stages, $players): array {
+            $previous = $stages[$index - 1];
+            $transition = [
+                'key' => $previous['key'].'_'.$stage['key'],
+                'label' => $previous['label'].' → '.$stage['label'],
+                'from' => $previous['minimum'],
+                'to' => $stage['minimum'],
+            ];
             $durations = $players
                 ->filter(fn (object $player): bool =>
                     filled($player->{"visit_{$transition['from']}"})
@@ -303,11 +288,12 @@ class PlayerFunnel extends Page
 
             return [
                 'key' => $transition['key'],
+                'target' => $stage['key'],
                 'label' => $transition['label'],
                 'average_days' => $durations->isEmpty() ? null : round($durations->average(), 1),
                 'median_days' => $this->median($durations->all()),
             ];
-        })->all();
+        })->values()->all();
     }
 
     /**
@@ -388,15 +374,25 @@ class PlayerFunnel extends Page
 
     private function stageDefinitions(): array
     {
-        return [
-            ['key' => 'new', 'label' => 'Новый', 'range' => '1 визит', 'minimum' => 1],
-            ['key' => 'returned', 'label' => 'Вернулся', 'range' => '2 визита', 'minimum' => 2],
-            ['key' => 'interested', 'label' => 'Заинтересован', 'range' => '3 визита', 'minimum' => 3],
-            ['key' => 'engaged', 'label' => 'Вовлечён', 'range' => '4 визита', 'minimum' => 4],
-            ['key' => 'contender', 'label' => 'Претендент', 'range' => '5–9 визитов', 'minimum' => 5],
-            ['key' => 'active', 'label' => 'Активный', 'range' => '10–20 визитов', 'minimum' => 10],
-            ['key' => 'regular', 'label' => 'Постоянный', 'range' => '21+ визит', 'minimum' => 21],
-        ];
+        $stages = [];
+        foreach (Player::FUNNEL_STAGES as $key => $stage) {
+            $min = $stage['minimum'];
+            $max = $stage['maximum'];
+            $range = match (true) {
+                $max === null => "{$min}+ визит",
+                $min === 1 => '1 визит',
+                $min === $max => "{$min} визита",
+                default => "{$min}–{$max} визитов",
+            };
+            $stages[] = [
+                ...$stage,
+                'key' => $key,
+                'range' => $range,
+                'lossLabel' => $max === null ? null : ($min === $max ? "После {$min}-го визита" : "После {$range}"),
+            ];
+        }
+
+        return $stages;
     }
 
     /** @param array<int, float> $values */
