@@ -809,6 +809,15 @@
         }
     </style>
 
+    <x-filament::tabs label="Воронки игроков">
+        <x-filament::tabs.item :active="! $uniquePlayers" wire:click="selectFunnel(false)">
+            Воронка новых игроков
+        </x-filament::tabs.item>
+        <x-filament::tabs.item :active="$uniquePlayers" wire:click="selectFunnel(true)">
+            Воронка уникальных игроков
+        </x-filament::tabs.item>
+    </x-filament::tabs>
+
     <div class="funnel-toolbar">
         <div class="funnel-period">
             <span class="funnel-label">Период</span>
@@ -859,7 +868,7 @@
     <div
         class="funnel-content"
         wire:loading.class="funnel-content--loading"
-        wire:target="applyPeriodRange"
+        wire:target="applyPeriodRange,selectFunnel"
     >
         @php
             $stats = $this->getFunnelStats();
@@ -867,15 +876,21 @@
             $transitionTimingStats = $this->getTransitionTimingStats();
         @endphp
 
+        @if ($uniquePlayers)
+            <p class="funnel-period-help">
+                Каждый игрок учтён один раз. Этапы показывают, сколько игроков набрали не меньше указанного числа визитов за выбранный период. Первый этап включает и тех, кто играл раньше.
+            </p>
+        @endif
+
         <div class="funnel-widgets">
-        <div class="funnel-chart" role="img" aria-label="Воронка удержания новых игроков">
-            <h2 class="funnel-widget-title">Воронка новых игроков</h2>
+        <div class="funnel-chart" role="img" aria-label="{{ $uniquePlayers ? 'Воронка уникальных игроков' : 'Воронка новых игроков' }}">
+            <h2 class="funnel-widget-title">{{ $uniquePlayers ? 'Воронка уникальных игроков' : 'Воронка новых игроков' }}</h2>
 
             <div class="funnel-visual">
                 <div class="funnel-shape">
                     <div class="funnel-total">
                         <div class="funnel-total__label">
-                            Новые игроки за выбранный период:
+                            {{ $uniquePlayers ? 'Уникальных за период' : 'Новые игроки за выбранный период:' }}
                             <span class="funnel-total__value">{{ $stats['total'] }}</span>
                         </div>
                     </div>
@@ -910,7 +925,7 @@
                 <div class="funnel-table" aria-label="Данные воронки">
                     <div class="funnel-table__header">
                         <div>Игроков</div>
-                        <div>Доля от новых</div>
+                        <div>{{ $uniquePlayers ? 'Доля от всех' : 'Доля от новых' }}</div>
                     </div>
 
                     @foreach ($stats['stages'] as $stage)
@@ -1015,7 +1030,7 @@
 
         <section class="source-quality-widget" aria-labelledby="source-quality-title">
             <h2 id="source-quality-title" class="funnel-widget-title">
-                Качество привлечения по источникам
+                {{ $uniquePlayers ? 'Уникальные игроки по источникам' : 'Качество привлечения по источникам' }}
             </h2>
 
             <div class="source-quality-table-wrap">
@@ -1125,6 +1140,7 @@
         <section
             class="source-quality-widget"
             aria-labelledby="player-dynamics-title"
+            wire:key="dynamics-{{ (int) $uniquePlayers }}-{{ implode('-', $periods) }}"
             x-data="{
                 page: 1,
                 perPage: '6',
@@ -1144,7 +1160,7 @@
         >
             <div class="dynamics-toolbar">
                 <h2 id="player-dynamics-title" class="funnel-widget-title">
-                    Динамика игроков по месяцам
+                    {{ $uniquePlayers ? 'Уникальные игроки и визиты за каждый месяц' : 'Динамика игроков по месяцам' }}
                 </h2>
 
                 <label class="dynamics-page-size">
@@ -1210,7 +1226,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ count($playerDynamics['stages']) + 1 }}">Пока нет игроков с датой первого визита.</td>
+                                <td colspan="{{ count($playerDynamics['stages']) + 1 }}">{{ $uniquePlayers ? 'За период нет посещений.' : 'Пока нет игроков с датой первого визита.' }}</td>
                             </tr>
                         @endforelse
                     </tbody>
@@ -1241,7 +1257,7 @@
                     <thead>
                         <tr>
                             <th scope="col">Игрок</th>
-                            <th scope="col">Первое посещение</th>
+                            <th scope="col">{{ $uniquePlayers ? 'Первый визит в клуб' : 'Первое посещение' }}</th>
                             <th scope="col">Визитов</th>
                         </tr>
                     </thead>

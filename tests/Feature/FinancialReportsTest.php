@@ -474,6 +474,44 @@ class FinancialReportsTest extends TestCase
         $this->assertSame(1, $dynamics['2026-02']['counts']['returned']);
     }
 
+    public function test_unique_funnel_counts_only_occurred_visits_in_range_and_preserves_new_player_cohort(): void
+    {
+        Carbon::setTestNow('2026-12-16 12:00:00');
+        try {
+            $old = Player::create(['nickname' => 'Old', 'first_visit_at' => '2025-12-31']);
+            $new = Player::create(['nickname' => 'New', 'first_visit_at' => '2026-01-01']);
+            $undated = Player::create(['nickname' => 'Undated']);
+            Player::create(['nickname' => 'No visits', 'first_visit_at' => '2026-02-01']);
+            $payment = PaymentType::create(['type' => 'Cash']);
+            foreach ([
+                '2025-12-31' => [$old],
+                '2026-01-01' => [$old, $new],
+                '2026-02-28' => [$old, $undated],
+                '2026-12-31' => [$old, $new],
+            ] as $date => $players) {
+                $evening = Evening::create(['played_at' => $date.' 19:00:00']);
+                foreach ($players as $player) {
+                    $evening->participants()->create(['player_id' => $player->id, 'payment_type_id' => $payment->id]);
+                }
+            }
+
+            $page = Livewire::test(PlayerFunnel::class)
+                ->set('pendingPeriodFrom', '2026-01')->set('pendingPeriodUntil', '2026-12')
+                ->call('applyPeriodRange')->call('selectFunnel', true)
+                ->assertSee('Доля от всех');
+            $stats = $page->instance()->getFunnelStats();
+            $this->assertSame(3, $stats['total']);
+            $this->assertSame([3, 1, 0], array_slice(array_column($stats['stages'], 'count'), 0, 3));
+            $this->assertSame(58.0, $page->instance()->getTransitionTimingStats()[0]['average_days']);
+            $this->assertSame([2, 2], collect($page->get('playerDynamics')['rows'])->pluck('counts.new')->all());
+            $page->call('openLossPlayers', 'returned')->assertSet('lossPlayers.0.nickname', 'Old')
+                ->assertSet('lossPlayers.0.evenings_count', 2)->call('selectFunnel', false);
+            $this->assertSame(2, $page->instance()->getFunnelStats()['total']);
+        } finally {
+            Carbon::setTestNow();
+        }
+    }
+
     public function test_late_funnel_stages_are_cumulative_but_status_filters_are_exclusive(): void
     {
         $payment = PaymentType::create(['type' => 'Cash']);

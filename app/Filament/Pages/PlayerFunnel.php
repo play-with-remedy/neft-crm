@@ -22,19 +22,22 @@ class PlayerFunnel extends Page
 
     protected static ?string $slug = 'funnel';
 
-    protected static ?string $navigationLabel = 'Воронка новички';
+    protected static ?string $navigationLabel = 'Воронки игроков';
 
     protected static UnitEnum|string|null $navigationGroup = 'Игроки';
 
     protected static ?int $navigationSort = 30;
 
-    protected static ?string $title = 'Воронка новички';
+    protected static ?string $title = 'Воронки игроков';
 
     protected string $view = 'filament.pages.player-funnel';
 
     /** @var array<int, string> */
     #[Url(as: 'months', history: true)]
     public array $periods = [];
+
+    #[Url(as: 'unique')]
+    public bool $uniquePlayers = false;
 
     public string $pendingPeriodFrom = '';
 
@@ -63,6 +66,14 @@ class PlayerFunnel extends Page
             ->orderBy('name')
             ->pluck('name', 'id')
             ->all();
+    }
+
+    public function selectFunnel(bool $unique): void
+    {
+        $this->uniquePlayers = $unique;
+        $this->periodPlayersCache = null;
+        $this->reset('lossPlayers', 'lossPlayersHeading');
+        $this->playerDynamics = $this->getPlayerDynamicsStats();
     }
 
     public function applyPeriodRange(): void
@@ -100,6 +111,10 @@ class PlayerFunnel extends Page
         $this->periods = array_reverse($periods);
 
         $this->periodPlayersCache = null;
+        $this->reset('lossPlayers', 'lossPlayersHeading');
+        if ($this->uniquePlayers) {
+            $this->playerDynamics = $this->getPlayerDynamicsStats();
+        }
     }
 
     /**
@@ -254,7 +269,7 @@ class PlayerFunnel extends Page
                 'ROW_NUMBER() OVER (PARTITION BY evening_participants.player_id ORDER BY evenings.played_at, evening_participants.id) AS visit_number'
             );
 
-        $this->applyPeriodFilter($rankedVisits, 'players.first_visit_at');
+        $this->applyPeriodFilter($rankedVisits, $this->uniquePlayers ? 'evenings.played_at' : 'players.first_visit_at');
 
         $milestoneSelects = collect($milestones)
             ->map(fn (int $visit): string =>
@@ -305,27 +320,33 @@ class PlayerFunnel extends Page
     private function getPlayerDynamicsStats(): array
     {
         $stages = collect($this->stageDefinitions());
+        $date = $this->uniquePlayers ? 'evenings.played_at' : 'players.first_visit_at';
         [$visitYearExpression, $visitMonthExpression] = match (DB::connection()->getDriverName()) {
             'sqlite' => [
-                "CAST(strftime('%Y', players.first_visit_at) AS INTEGER)",
-                "CAST(strftime('%m', players.first_visit_at) AS INTEGER)",
+                "CAST(strftime('%Y', {$date}) AS INTEGER)",
+                "CAST(strftime('%m', {$date}) AS INTEGER)",
             ],
-            default => [
-                'EXTRACT(YEAR FROM players.first_visit_at)',
-                'EXTRACT(MONTH FROM players.first_visit_at)',
-            ],
+            default => ["EXTRACT(YEAR FROM {$date})", "EXTRACT(MONTH FROM {$date})"],
         };
 
-        $participationCounts = EveningParticipant::query()->occurred()
-            ->selectRaw('player_id, COUNT(*) AS evenings_count')
-            ->groupBy('player_id');
+        if ($this->uniquePlayers) {
+            $participationCounts = $this->periodVisits()
+                ->selectRaw('player_id, COUNT(*) AS evenings_count')
+                ->selectRaw("{$visitYearExpression} AS yr, {$visitMonthExpression} AS mo")
+                ->groupByRaw("player_id, {$visitYearExpression}, {$visitMonthExpression}");
+            $query = Player::query()->joinSub($participationCounts, 'player_visits', 'player_visits.player_id', '=', 'players.id');
+            $visitYearExpression = 'player_visits.yr';
+            $visitMonthExpression = 'player_visits.mo';
+        } else {
+            $participationCounts = EveningParticipant::query()->occurred()
+                ->selectRaw('player_id, COUNT(*) AS evenings_count')
+                ->groupBy('player_id');
+            $query = Player::query()
+                ->leftJoinSub($participationCounts, 'player_visits', 'player_visits.player_id', '=', 'players.id')
+                ->whereNotNull('players.first_visit_at');
+        }
 
-        $query = Player::query()
-            ->leftJoinSub($participationCounts, 'player_visits', function ($join): void {
-                $join->on('player_visits.player_id', '=', 'players.id');
-            })
-            ->whereNotNull('players.first_visit_at')
-            ->selectRaw("{$visitYearExpression} AS visit_year")
+        $query->selectRaw("{$visitYearExpression} AS visit_year")
             ->selectRaw("{$visitMonthExpression} AS visit_month")
             ->selectRaw('COUNT(*) AS new_count');
 
@@ -410,6 +431,15 @@ class PlayerFunnel extends Page
             : ($values[$middle - 1] + $values[$middle]) / 2, 1);
     }
 
+    private function periodVisits(): Builder
+    {
+        $visits = EveningParticipant::query()->occurred()
+            ->join('evenings', 'evenings.id', '=', 'evening_participants.evening_id');
+        $this->applyPeriodFilter($visits, 'evenings.played_at');
+
+        return $visits;
+    }
+
     private function getPeriodPlayers(): EloquentCollection
     {
         if ($this->periodPlayersCache !== null) {
@@ -422,10 +452,18 @@ class PlayerFunnel extends Page
                 'players.nickname',
                 'players.first_visit_at',
                 'players.source_id',
-            ])
-            ->withCount(['participations as evenings_count']);
+            ]);
 
-        $this->applyPeriodFilter($query, 'players.first_visit_at');
+        if ($this->uniquePlayers) {
+            $visits = $this->periodVisits()
+                ->selectRaw('player_id, COUNT(*) AS evenings_count')
+                ->groupBy('player_id');
+            $query->joinSub($visits, 'visits', 'visits.player_id', '=', 'players.id')
+                ->addSelect('visits.evenings_count');
+        } else {
+            $query->withCount(['participations as evenings_count']);
+            $this->applyPeriodFilter($query, 'players.first_visit_at');
+        }
 
         return $this->periodPlayersCache = $query->get();
     }
